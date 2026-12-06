@@ -44,10 +44,13 @@ export ac_cv_type_struct_re_pattern_buffer=no
 ./configure --enable-tty-graphics --disable-x11-graphics \
   --disable-proxy-graphics --disable-sdl-graphics --disable-gl-graphics \
   --enable-data-librarian --disable-seduce \
-  --with-owner=no --with-group=no \
+  --with-owner=no --with-group=no --with-compression=no \
   CC="${CC:-cc}" CFLAGS="$CFLAGS" > configure.log 2>&1 \
   || { tail -20 configure.log; exit 1; }
 grep -q '^#define DLB' include/autoconf.h || { echo "no data librarian" >&2; exit 1; }
+# saves use the game's own compression; configure since CVS 1.9 (2007)
+# would otherwise pick the bzip2 or gzip found at build time
+grep -q '^#define COMPRESS ' include/autoconf.h && { echo "external compressor configured" >&2; exit 1; }
 grep -q '^#define SEDUCE' include/autoconf.h && { echo "SEDUCE still on" >&2; exit 1; }
 
 # the game JOBS at a time (default 2), then the level compilers and the

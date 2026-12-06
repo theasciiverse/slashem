@@ -19,8 +19,13 @@ same day as 0.0.7E7F3, the last of the 0.0.7 line (what Debian and most
 servers carry), and adds the 0.0.8 development work: the dumplog
 patch, the autoconf improvements and more bug fixes (`readme.txt`,
 `history.txt`). CVS went on
-for a year after it (nine commits, to 2007-12-30) without another
-release; those are not included.
+for a year after it without another release; those commits, upstream's
+`master` up to `02bc22b` (2007-12-30), are merged in on 2026-12-06: bug
+fixes (selling a medical kit, the Lev status showing late for a ring of
+levitation, "an a basilisk corpse", "the Rat King" when eating), the
+macOS build fixes and configure's `--with-compression`. Upstream's first
+of them raised the version to 0.0.8E0F2, so the game names itself that,
+though 0.0.8E0F2 was never released.
 
 Licence: the NetHack General Public License, `dat/license` (SPDX
 `NGPL`), shipped in the archive. Its section 2a asks that changed files
@@ -88,7 +93,9 @@ not have).
   `out/build`, since the build writes into its source folders, and
   leaves `out/slashem`, `out/nhshare` and `out/nhushare`. tty interface
   only (no X11, Qt, GTK, SDL, OpenGL or proxy), the data librarian on,
-  `--disable-seduce`, `-DASCIIVERSE` for our changes, `-std=gnu17`
+  `--disable-seduce`, `--with-compression=no` (configure would
+  otherwise pick the `bzip2` or `gzip` found at build time for saves;
+  the script stops if one is configured), `-DASCIIVERSE` for our changes, `-std=gnu17`
   (SLASH'EM's old-style C does not build as C23). The game `JOBS` at a
   time, then the level compilers and data libraries serially. No
   Guidebook build (it needs nroff; the shipped `doc/Guidebook.txt` is
@@ -105,10 +112,7 @@ not have).
 - Release fixes (v0.0.8E0F1-av.3): configure is made to use POSIX regex
   (`ac_cv_type_struct_re_pattern_buffer=no`): musl has GNU's
   `struct re_pattern_buffer`, which configure took for GNU regex, but
-  not `re_search()`. And upstream's own fix from CVS after the release,
-  "fix build error on OSX" (Paul Hurtley, 2007-01-28, `406f648`), is
-  cherry-picked: `win/tty/termcap.c` no longer declares `tparm()`
-  against macOS's curses header.
+  not `re_search()`.
 - Release fixes (v0.0.8E0F1-av.4): the game links with the Makefile's
   `LFLAGS`, which never saw `LDFLAGS=-static`, so the Alpine build came
   out linked against musl's loader; `build.sh` now passes `LDFLAGS` as
