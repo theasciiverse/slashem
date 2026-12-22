@@ -139,7 +139,17 @@ not have).
 
 ## Not built
 
-- Windows: SLASH'EM's Windows console port builds with its own
-  makefiles (`sys/winnt`), not autoconf, and has not been tried.
+- Windows (tried 2026-12-22, not built): SLASH'EM's Windows console
+  port builds with its own makefile, `sys/winnt/Makefile.gcc`, from
+  2005. Four CI rounds on `windows-2025` (MSYS2 UCRT64 gcc) and
+  `windows-11-arm` (CLANGARM64 clang), run from cmd as its `Install.nt`
+  says (`nhsetup.bat`, then `mingw32-make -f Makefile.gcc install`
+  with `SHELL=cmd.exe`): `makedefs` kept the time in a `long` where
+  `time()` writes a 64-bit `time_t` (fixable), `recover.c` needed
+  `-I../sys/winnt`, then gcc 16 stopped at K&R function declarations
+  (`botl.c`, "too many arguments to function 'raw_handler'", C23 reads
+  `()` as no arguments) and clang's linker (lld) refused the makefile's
+  `tmp.lnk` link file. Getting further means reworking the 2005
+  makefile for today's compilers, a port of its own.
 - The X11, Qt, GTK, GNOME, SDL, OpenGL, GEM and proxy interfaces,
   tiles, sound and `recover`.
