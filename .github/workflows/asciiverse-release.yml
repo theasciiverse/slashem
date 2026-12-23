@@ -10,8 +10,10 @@
 #
 # Tags look like v0.0.8E0F1-av.1: the SLASH'EM release, then our packaging
 # release. Linux builds are fully static (Alpine, musl, ncurses); macOS
-# links the system ncurses. tty interface only. No Windows build (see
-# PATCHES.md).
+# links the system ncurses. Windows x86-64 and ARM64 are the Windows
+# console port, cross-compiled on Linux (asciiverse/build-windows.sh:
+# MinGW-w64 gcc for x86-64, llvm-mingw clang for ARM64) and zipped as
+# slashem-<target>.zip. tty interface only.
 
 name: asciiverse-release
 
@@ -84,6 +86,10 @@ jobs:
           path: dist/*
 
   macos:
+    # off while GitHub's Mac runners are oversubscribed: this release changes
+    # nothing on the Mac side, so macos-carry takes the previous release's
+    # macOS archives unchanged. Remove the if to build them again.
+    if: ${{ false }}
     strategy:
       fail-fast: false
       matrix:
@@ -117,8 +123,71 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-gnu, cc: x86_64-w64-mingw32-gcc }
+          - { target: aarch64-pc-windows-gnu, cc: aarch64-w64-mingw32-clang }
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Tools
+        env:
+          LLVM_MINGW: llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64
+          LLVM_MINGW_SHA256: a6e2251b0e80035795726afe6b8f5be7c095826ff28434188ce18c4b82f0802b
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential flex bison libncurses-dev zip gcc-mingw-w64-x86-64 >/dev/null
+          if [ "${{ matrix.cc }}" = aarch64-w64-mingw32-clang ]; then
+            curl -fsSL --retry 5 -o "$RUNNER_TEMP/m.tar.xz" "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/$LLVM_MINGW.tar.xz"
+            echo "$LLVM_MINGW_SHA256  $RUNNER_TEMP/m.tar.xz" | sha256sum -c
+            tar -xJf "$RUNNER_TEMP/m.tar.xz" -C "$RUNNER_TEMP"
+            echo "$RUNNER_TEMP/$LLVM_MINGW/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Build
+        run: |
+          CC=${{ matrix.cc }} JOBS=4 sh asciiverse/build-windows.sh
+          file out-win/slashem.exe
+
+      - name: Package for av
+        run: |
+          rm -rf stage && mkdir -p stage dist
+          cp out-win/slashem.exe out-win/nhshare out-win/nhushare stage/
+          cp dat/license doc/Guidebook.txt README.md PATCHES.md stage/
+          (cd stage && zip -qr "../dist/$ID-${{ matrix.target }}.zip" .)
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
+  macos-carry:
+    runs-on: ubuntu-24.04
+    env:
+      PREV: v0.0.8E0F1+20071230-av.1
+    steps:
+      - name: macOS archives from $PREV
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download "$PREV" -R "$GITHUB_REPOSITORY" -p '*-apple-darwin*' -D dist
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-carry
+          path: dist/*
+
   release:
-    needs: [linux, macos]
+    needs: [linux, macos-carry, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

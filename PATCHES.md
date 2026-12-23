@@ -133,23 +133,67 @@ not have).
 - `asciiverse/slashem.toml`, `asciiverse/slashem.md`: the catalog
   manifest and store page, as drafts for hub.
 - `.github/workflows/asciiverse-release.yml`: static Linux in Alpine
-  (x86_64, aarch64; ncurses linked in) and macOS (x86_64, arm64; system
-  ncurses), Linux system packages, on a `*-av.*` tag.
-- `.gitignore`: `out/`, `dist/`, `stage/`.
+  (x86_64, aarch64; ncurses linked in), macOS (x86_64, arm64; system
+  ncurses) and Windows (x86-64, ARM64; below), Linux system packages,
+  on a `*-av.*` tag.
+- `.gitignore`: `out/`, `out-win/`, `dist/`, `stage/`.
+
+## Windows (from v0.0.8E0F1+20071230-av.2)
+
+Windows x86-64 and ARM64 run SLASH'EM's own Windows console port
+(`sys/winnt`, the tty interface drawing through the console), built on
+Linux with cross compilers by `asciiverse/build-windows.sh`: MinGW-w64
+gcc for x86-64, llvm-mingw clang for ARM64. Archives are
+`slashem-<target>.zip` with `slashem.exe` beside `nhshare` and
+`nhushare`; the program imports only Windows' own DLLs. Not tested on
+Windows here (no Windows at hand); the catalog's smoke test runs it on
+both.
+
+The port's own makefile (`sys/winnt/Makefile.gcc`, 2005, run from cmd)
+was tried on Windows runners on 2026-12-22 and stopped on today's
+compilers (C23, lld). The script does without it:
+
+- The data libraries are made on Linux by `asciiverse/build.sh`, whose
+  tools (`makedefs`, `dgn_comp`, `lev_comp`) write C structs as they lie
+  in memory; the game reads them back the same way. A `long` is 8 bytes
+  on Linux and 4 on Windows, so the script builds in a copy of the tree
+  in which the few `long` fields of those files are `int`:
+  `struct version_info` (`global.h`), the quest text offsets
+  (`qtext.h`, `makedefs.c`, `questpgr.c`), and a level's and an
+  object's flags (`sp_lev.h`, `lev_main.c`, `sp_lev.c`). On Windows an
+  `int` is a `long`'s size, so the game there is unchanged by it. The
+  sizes and offsets of every struct in those files were compared for
+  the Linux tools and both Windows targets (all equal), and a Linux game
+  built from that copy was played on its data in wizard mode (quest
+  text, the Oracle and the castle load).
+- The game is then compiled from that copy: the Linux build's list of
+  game files without its Unix ones, and the Windows port's
+  (`pcmain.c`, `pcsys.c`, `pcunix.c`, `random.c`, `nhlan.c`, `winnt.c`,
+  `nttty.c`, `ntsound.c`) and the tty interface's, as `Makefile.gcc`
+  lists them, with `-std=gnu17` for the K&R C.
+
+Source changes for it (marked "Changed for the Asciiverse"):
+
+- `sys/share/pcmain.c`: the data stays beside the program and what the
+  player makes (saves, bones, level and lock files, the record, the
+  options file) goes to the state folder, `%LOCALAPPDATA%\slashem`,
+  through the port's file prefixes.
+- `src/files.c`: the options file is `slashemrc` in the state folder,
+  as on Linux and macOS (`defaults.nh` there still works).
+- `sys/winnt/win32api.h`: today's Windows headers name a parameter
+  `Protection` (`memoryapi.h`), which `youprop.h`'s macro of that name
+  turned into an expression; the macro is set aside while they are
+  read.
+- `src/files.c`, `sys/share/pcmain.c`, `sys/winnt/nttty.c`:
+  `<sys\stat.h>` and `<sys\types.h>` written with `/`, which Windows'
+  compilers take as well and cross compilers need.
+
+The macOS archives of this release are those of
+v0.0.8E0F1+20071230-av.1, unchanged: GitHub's Mac runners were
+oversubscribed and the release changes nothing on the Mac side
+(`macos-carry` in the workflow).
 
 ## Not built
 
-- Windows (tried 2026-12-22, not built): SLASH'EM's Windows console
-  port builds with its own makefile, `sys/winnt/Makefile.gcc`, from
-  2005. Four CI rounds on `windows-2025` (MSYS2 UCRT64 gcc) and
-  `windows-11-arm` (CLANGARM64 clang), run from cmd as its `Install.nt`
-  says (`nhsetup.bat`, then `mingw32-make -f Makefile.gcc install`
-  with `SHELL=cmd.exe`): `makedefs` kept the time in a `long` where
-  `time()` writes a 64-bit `time_t` (fixable), `recover.c` needed
-  `-I../sys/winnt`, then gcc 16 stopped at K&R function declarations
-  (`botl.c`, "too many arguments to function 'raw_handler'", C23 reads
-  `()` as no arguments) and clang's linker (lld) refused the makefile's
-  `tmp.lnk` link file. Getting further means reworking the 2005
-  makefile for today's compilers, a port of its own.
 - The X11, Qt, GTK, GNOME, SDL, OpenGL, GEM and proxy interfaces,
   tiles, sound and `recover`.

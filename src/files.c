@@ -57,7 +57,7 @@ extern int errno;
 #endif
 
 /* WAC moved to below
-#include <sys\stat.h>
+#include <sys/stat.h>
 */
 
 /* ALI: For compatibility */
@@ -68,7 +68,7 @@ extern int errno;
 
 #if defined(MSDOS) || defined(OS2) || defined(TOS) || defined(WIN32)
 # ifndef GNUDOS
-#include <sys\stat.h>
+#include <sys/stat.h>
 # else
 #include <sys/stat.h>
 # endif
@@ -1703,6 +1703,15 @@ const char *filename;
 		}
 	}
 
+#if defined(WIN32) && defined(ASCIIVERSE)
+	/* Changed for the Asciiverse, 2026-12-23: slashemrc in the state
+	 * folder, as on Linux and macOS; defaults.nh still works. */
+	if ((fp = fopenp(fqname("slashemrc", CONFIGPREFIX, 0), "r"))
+								!= (FILE *)0) {
+		configfile = "slashemrc";
+		return(fp);
+	}
+#endif
 #if defined(MICRO) || defined(MAC) || defined(__BEOS__) || defined(WIN32)
 	if ((fp = fopenp(fqname(configfile, CONFIGPREFIX, 0), "r"))
 								!= (FILE *)0)
