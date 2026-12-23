@@ -80,5 +80,12 @@ for f in $SRCS; do
   $CC -c -O2 -std=gnu17 -w -I../include -I../sys/winnt -DWIN32CON -DDLB -DASCIIVERSE "$B/$f" -o "$o"
 done
 $CC -s -o "$OUT/slashem.exe" "$OUT"/obj/*.o -lwinmm
+# the keyboard handlers the console port loads beside the program
+# (nhdefkey.dll, and the two the altkeyhandler option can pick); without
+# nhdefkey.dll it stops at start
+for k in nhdefkey nh340key nhraykey; do
+  $CC -shared -s -O2 -std=gnu89 -w -I../include -I../sys/winnt -DWIN32CON -DDLB -DASCIIVERSE \
+    "$B/sys/winnt/$k.c" -o "$OUT/$k.dll"
+done
 cp "$T/out/nhshare" "$T/out/nhushare" "$OUT/"
-ls -l "$OUT/slashem.exe" "$OUT/nhshare" "$OUT/nhushare"
+ls -l "$OUT/slashem.exe" "$OUT"/*.dll "$OUT/nhshare" "$OUT/nhushare"

@@ -144,8 +144,10 @@ Windows x86-64 and ARM64 run SLASH'EM's own Windows console port
 (`sys/winnt`, the tty interface drawing through the console), built on
 Linux with cross compilers by `asciiverse/build-windows.sh`: MinGW-w64
 gcc for x86-64, llvm-mingw clang for ARM64. Archives are
-`slashem-<target>.zip` with `slashem.exe` beside `nhshare` and
-`nhushare`; the program imports only Windows' own DLLs. Not tested on
+`slashem-<target>.zip` with `slashem.exe` beside `nhshare`,
+`nhushare` and the keyboard handlers (`nhdefkey.dll`, `nh340key.dll`,
+`nhraykey.dll`, from v0.0.8E0F1+20071230-av.4); they import only
+Windows' own DLLs. Not tested on
 Windows here (no Windows at hand); the catalog's smoke test runs it on
 both.
 
@@ -178,6 +180,12 @@ compilers (C23, lld). The script does without it:
   (`pcmain.c`, `pcsys.c`, `pcunix.c`, `random.c`, `nhlan.c`, `winnt.c`,
   `nttty.c`, `ntsound.c`) and the tty interface's, as `Makefile.gcc`
   lists them, with `-std=gnu17` for the K&R C.
+- The keyboard handlers are built as DLLs from `sys/winnt`, as the
+  port's makefile does (`-std=gnu89`: `nhraykey.c` has a parameter
+  without a type, which clang no longer takes otherwise). The console
+  port loads `nhdefkey.dll` at start and stops without it (exit 1, "unable to
+  load keystroke handler"), which av.3's archives did: the catalog's
+  smoke test caught it on both Windows targets.
 
 Source changes for it (marked "Changed for the Asciiverse"):
 
@@ -187,6 +195,11 @@ Source changes for it (marked "Changed for the Asciiverse"):
   through the port's file prefixes.
 - `src/files.c`: the options file is `slashemrc` in the state folder,
   as on Linux and macOS (`defaults.nh` there still works).
+- `sys/winnt/nttty.c`: when standard input or output is not the
+  console (av or another program redirected it), the console's own
+  `CONIN$` and `CONOUT$` are opened instead, as the port's disabled code
+  beside it would; with a redirected input it never set up the console
+  or loaded the keyboard handler.
 - `sys/winnt/win32api.h`: today's Windows headers name a parameter
   `Protection` (`memoryapi.h`), which `youprop.h`'s macro of that name
   turned into an expression; the macro is set aside while they are

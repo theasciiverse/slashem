@@ -158,7 +158,7 @@ jobs:
       - name: Package for av
         run: |
           rm -rf stage && mkdir -p stage dist
-          cp out-win/slashem.exe out-win/nhshare out-win/nhushare stage/
+          cp out-win/slashem.exe out-win/*.dll out-win/nhshare out-win/nhushare stage/
           cp dat/license doc/Guidebook.txt README.md PATCHES.md stage/
           (cd stage && zip -qr "../dist/$ID-${{ matrix.target }}.zip" .)
           ls -l dist
