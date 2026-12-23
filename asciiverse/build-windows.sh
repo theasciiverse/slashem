@@ -46,6 +46,12 @@ grep -q '^int flgs;' util/lev_main.c || { echo "lev_main.c not changed" >&2; exi
 [ "$(grep -c 'sizeof(qt_hdr.offset\[0\])' util/makedefs.c)" = 2 ] || { echo "makedefs.c not changed" >&2; exit 1; }
 grep -q 'sizeof(qt_offsets\[0\])' src/questpgr.c || { echo "questpgr.c not changed" >&2; exit 1; }
 grep -q '^	int	lev_flags;' src/sp_lev.c || { echo "sp_lev.c not changed" >&2; exit 1; }
+# the Windows port's ntconf.h never reads configure's autoconf.h (only
+# unixconf.h and its kin do, through system.h); it is read last there, so
+# the game is built with the features the data was built with on Linux
+# (and seduction left out, --disable-seduce)
+sed -i 's|^#endif /\* NTCONF_H \*/$|#include "autoconf.h"\t/* Asciiverse: configure'"'"'s feature choices */\n#endif /* NTCONF_H */|' include/ntconf.h
+grep -q '^#include "autoconf.h"' include/ntconf.h || { echo "ntconf.h not changed" >&2; exit 1; }
 
 # tools, data libraries and the generated headers, on this machine
 CC=cc sh asciiverse/build.sh
@@ -54,7 +60,15 @@ B="$T/out/build"
 # the game, for Windows: the Linux build's list of game files without
 # its Unix ones, then the Windows port's and the tty interface's
 cd "$B/src"
-: > ../include/autoconf.h   # configure's answers are this machine's
+# configure's answers: the game's features stay as on Linux (the data
+# was built with them, and seduction stays out), its answers about this
+# machine's system go (Linux, POSIX regex, headers, and its #undef WIN32)
+grep -v -E '^#(define|undef) (HAVE_[A-Z0-9_]*|LINUX|SYSV|BSD|PACKAGE_[A-Z_]*|STDC_HEADERS|YYTEXT_POINTER|POSIX_REGEX|USE_REGEX_MATCH|GNU_REGEX|CYGWIN32|WIN32|STRNCMPI)( |$)' \
+  ../include/autoconf.h > ../include/autoconf.win
+mv ../include/autoconf.win ../include/autoconf.h
+grep -q '^#undef SEDUCE' ../include/autoconf.h || { echo "SEDUCE not undefined" >&2; exit 1; }
+printf '#include "hack.h"\n#ifdef SEDUCE\n#error SEDUCE is on\n#endif\n#ifndef WIN32\n#error not WIN32\n#endif\n' > "$OUT/check.c"
+$CC -E -std=gnu17 -I../include -I../sys/winnt -DWIN32CON -DDLB -DASCIIVERSE "$OUT/check.c" > /dev/null
 CORE=$(ls *.o | sed 's/\.o$//' | grep -v -E '^(unix|ioctl|getline|termcap|topl|wintty)')
 SRCS=""
 for c in $CORE; do SRCS="$SRCS src/$c.c"; done

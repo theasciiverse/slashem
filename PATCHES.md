@@ -138,7 +138,7 @@ not have).
   on a `*-av.*` tag.
 - `.gitignore`: `out/`, `out-win/`, `dist/`, `stage/`.
 
-## Windows (from v0.0.8E0F1+20071230-av.2)
+## Windows (from v0.0.8E0F1+20071230-av.3)
 
 Windows x86-64 and ARM64 run SLASH'EM's own Windows console port
 (`sys/winnt`, the tty interface drawing through the console), built on
@@ -166,6 +166,13 @@ compilers (C23, lld). The script does without it:
   the Linux tools and both Windows targets (all equal), and a Linux game
   built from that copy was played on its data in wizard mode (quest
   text, the Oracle and the castle load).
+- The Windows port's `ntconf.h` never reads configure's `autoconf.h`
+  (only `unixconf.h` and its kin do, through `system.h`), so the script
+  has it read last there, in the copy, as on Linux: the game is built
+  with the features the data was built with, and with seduction left
+  out (`--disable-seduce`). The script stops if `SEDUCE` is defined for
+  Windows. configure's answers about Linux itself (`LINUX`, headers,
+  POSIX regex, its `#undef WIN32`) are dropped from it first.
 - The game is then compiled from that copy: the Linux build's list of
   game files without its Unix ones, and the Windows port's
   (`pcmain.c`, `pcsys.c`, `pcunix.c`, `random.c`, `nhlan.c`, `winnt.c`,
@@ -187,6 +194,11 @@ Source changes for it (marked "Changed for the Asciiverse"):
 - `src/files.c`, `sys/share/pcmain.c`, `sys/winnt/nttty.c`:
   `<sys\stat.h>` and `<sys\types.h>` written with `/`, which Windows'
   compilers take as well and cross compilers need.
+
+v0.0.8E0F1+20071230-av.2 first carried Windows, built without
+configure's feature choices: seduction was in. Its two Windows zips were
+taken off that release within the hour, before the catalog listed them;
+av.3 is the first Windows release.
 
 The macOS archives of this release are those of
 v0.0.8E0F1+20071230-av.1, unchanged: GitHub's Mac runners were
